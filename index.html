@@ -287,6 +287,7 @@
   }
   .mini-btn:hover{color:#fff}
   .mini-btn.danger{color:var(--danger)}
+  .mini-btn:disabled{opacity:.35;cursor:default}
   .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 
   /* hooks */
@@ -294,11 +295,49 @@
   .hook-btn{
     text-align:left;background:var(--panel2);border:1px solid var(--line);
     border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600;line-height:1.5;
-    color:#e6ebf4;min-height:48px;
+    color:#e6ebf4;min-height:48px;white-space:pre-line;
   }
   .hook-btn:hover{border-color:var(--amber);background:var(--panel3)}
   .hook-btn small{display:block;color:var(--faint);font-size:11.5px;font-weight:700;margin-bottom:2px}
   .hook-btn.en{font-family:"Playfair Display","Hind Siliguri",serif}
+
+  /* slideshow */
+  .slide-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin:10px 0}
+  .slide-thumb{
+    position:relative;border:2px solid var(--line2);border-radius:11px;overflow:hidden;
+    padding:0;background:#05070c;aspect-ratio:3/4;min-height:0;display:block;width:100%;
+  }
+  .slide-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .slide-thumb.selected{border-color:var(--amber);box-shadow:0 0 0 2px rgba(246,183,60,.35)}
+  .slide-thumb.now{box-shadow:0 0 0 2px #eef1f7}
+  .slide-thumb.selected.now{box-shadow:0 0 0 2px var(--amber2),0 0 0 4px rgba(238,241,247,.55)}
+  .slide-num,.slide-dur{
+    position:absolute;background:rgba(5,7,12,.85);color:#fff;font-size:11.5px;font-weight:700;
+    border-radius:7px;padding:1px 7px;line-height:1.55;font-variant-numeric:tabular-nums;
+  }
+  .slide-num{top:4px;left:4px}
+  .slide-dur{right:4px;bottom:4px;color:var(--amber2)}
+  .slide-textdot{
+    position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;
+    background:var(--amber2);box-shadow:0 0 0 2px rgba(5,7,12,.8);
+  }
+  .slide-editor{
+    background:var(--panel2);border:1px solid var(--line);border-radius:14px;
+    padding:14px;margin-top:12px;
+  }
+  .slide-editor h4{margin:0;font-size:15.5px;font-weight:700}
+  .slide-editor .btn-row{margin-top:10px}
+  .slide-editor textarea{background:var(--panel)}
+  .fold{
+    background:var(--panel2);border:1px solid var(--line);border-radius:14px;
+    padding:4px 14px;margin-top:12px;
+  }
+  .fold summary{
+    cursor:pointer;font-weight:700;font-size:14.5px;padding:10px 0;color:#dbe2ef;
+    display:flex;align-items:center;
+  }
+  .fold[open]{padding-bottom:14px}
+  .fold textarea{background:var(--panel)}
 
   /* library */
   .lib-item{
@@ -475,9 +514,9 @@
         <canvas id="canvas" width="720" height="1280"></canvas>
         <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="ভিডিও বা ছবি আপলোড করুন">
           <svg class="dz-icon" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 4.2 5a1.5 1.5 0 0 1 1.8-1.1L20 6.6a1.5 1.5 0 0 1 1.1 1.8L20.5 11"/><path d="m7.5 4.5 2.5 3.4M13 5.6l2.5 3.4M18.5 6.6 20.6 10"/><rect x="3" y="10.5" width="18" height="9.5" rx="2"/><path d="m10.5 13.4 4 1.9-4 1.9z" fill="currentColor" stroke="none"/></svg>
-          <h2>ভিডিও ফুটেজ এখানে ফেলুন</h2>
+          <h2>ভিডিও বা ছবি এখানে ফেলুন</h2>
           <p>অথবা ট্যাপ করে বেছে নিন</p>
-          <span class="dz-chip">ভিডিও অথবা ছবি — দুটোই চলবে</span>
+          <span class="dz-chip">একসাথে অনেক ছবি নিলে স্লাইডশো হবে</span>
         </div>
       </div>
     </div>
@@ -503,9 +542,85 @@
       <h2>ফুটেজ</h2>
       <button class="wide-btn" id="uploadBtn" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6db3ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M12 15.5v-7m0 0-3 3m3-3 3 3"/></svg>
-        ফুটেজ আপলোড / বদলান
+        ভিডিও বা ছবি আপলোড / বদলান
       </button>
       <p class="media-info" id="mediaInfo">এখনো ফুটেজ দেওয়া হয়নি</p>
+
+      <!-- স্লাইডশো -->
+      <div id="slidePanel" class="hidden">
+        <h3 style="margin-top:16px">ছবিগুলো</h3>
+        <p class="note" id="slideTotal" style="margin-top:-4px"></p>
+        <div class="slide-grid" id="slideGrid"></div>
+        <button class="wide-btn amber-line" id="addPhotosBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          আরও ছবি যোগ করুন
+        </button>
+        <p class="note">ছবিতে ট্যাপ করলেই প্রিভিউ সেই ছবিতে চলে যাবে। হলুদ বিন্দু মানে ওই ছবিতে লেখা আছে।</p>
+
+        <details class="fold" id="poemFold">
+          <summary>কবিতা বা লেখা একসাথে বসান</summary>
+          <p class="note">পুরো কবিতাটা পেস্ট করুন — প্রতি লাইন একেকটা ছবিতে পরপর বসে যাবে। ছবি যতটা, লাইনও ততটাই নেওয়া হবে।</p>
+          <textarea id="poemInput" rows="5" placeholder="প্রথম লাইন&#10;দ্বিতীয় লাইন&#10;তৃতীয় লাইন…"></textarea>
+          <button class="wide-btn solid" id="poemApplyBtn" type="button" style="margin-top:10px">প্রতি লাইন একেক ছবিতে বসান</button>
+        </details>
+
+        <div class="slide-editor">
+          <h4 id="slideEditorTitle">ছবি 1</h4>
+          <div class="btn-row">
+            <button class="mini-btn" id="slideLeftBtn" type="button">← আগে</button>
+            <button class="mini-btn" id="slideRightBtn" type="button">পরে →</button>
+            <button class="mini-btn" id="slideDupBtn" type="button">কপি</button>
+            <button class="mini-btn danger" id="slideDelBtn" type="button">মুছুন</button>
+          </div>
+          <div class="slider-row wide-label">
+            <label for="slideDurRange">এই ছবির সময়</label>
+            <input type="range" id="slideDurRange" min="0.5" max="15" step="0.5" value="3">
+            <span class="val" id="slideDurVal">3.0s</span>
+          </div>
+          <div class="chips" id="allDurChips">
+            <button class="chip" type="button" data-alldur="2">সব ছবি 2s</button>
+            <button class="chip" type="button" data-alldur="3">সব ছবি 3s</button>
+            <button class="chip" type="button" data-alldur="5">সব ছবি 5s</button>
+          </div>
+          <span class="field-label">এই ছবির লেখা</span>
+          <textarea id="slideTextInput" rows="2" placeholder="এই ছবিটা চলার সময় যে লাইনটা দেখাবে…"></textarea>
+          <details class="fold" style="background:var(--panel);margin-top:10px">
+            <summary>লেখার সাজ (সব ছবির জন্য)</summary>
+            <div class="slider-row">
+              <label for="slideTextSize">আকার</label>
+              <input type="range" id="slideTextSize" min="24" max="96" step="1" value="50">
+              <span class="val" id="slideTextSizeVal">50</span>
+            </div>
+            <span class="field-label">জায়গা</span>
+            <div class="segmented" id="slideTextPos">
+              <button type="button" data-pos="18">উপরে</button>
+              <button type="button" data-pos="50">মাঝখানে</button>
+              <button type="button" data-pos="80">নিচে</button>
+            </div>
+            <span class="field-label">ফন্ট</span>
+            <div class="segmented" id="slideTextFont">
+              <button type="button" data-font="serif" style="font-family:'Noto Serif Bengali',serif">কবিতা</button>
+              <button type="button" data-font="sans">পরিষ্কার</button>
+              <button type="button" data-font="display" style="font-family:'Baloo Da 2',sans-serif">বোল্ড</button>
+              <button type="button" data-font="playfair" style="font-family:'Playfair Display',serif">English</button>
+            </div>
+            <div class="check-row">
+              <label><input type="checkbox" id="slideTextBox"> পেছনে কালো বাক্স</label>
+            </div>
+          </details>
+        </div>
+
+        <span class="field-label">ছবি বদলানোর ধরন</span>
+        <div class="segmented" id="transitionSeg">
+          <button type="button" data-transition="fade">নরম ফেড</button>
+          <button type="button" data-transition="slide">স্লাইড</button>
+          <button type="button" data-transition="none">সরাসরি কাট</button>
+        </div>
+        <button class="wide-btn" id="slideAudioBtn" type="button" style="margin-top:12px">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>
+          <span id="slideAudioLabel">গান / ভয়েস যোগ করুন</span>
+        </button>
+      </div>
       <button class="wide-btn" id="openLibraryBtn" type="button" style="margin-top:8px">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
         লাইব্রেরি খুলুন
@@ -516,7 +631,7 @@
         <input type="range" id="startRange" min="0" max="10" step="0.1" value="0" disabled>
         <span class="val"><input class="num-input" id="startNum" type="number" min="0" step="0.1" value="0" disabled aria-label="শুরুর সময়, সেকেন্ড"></span>
       </div>
-      <div class="slider-row">
+      <div class="slider-row" id="durRow">
         <label for="durRange">দৈর্ঘ্য</label>
         <input type="range" id="durRange" min="1" max="30" step="0.1" value="5" disabled>
         <span class="val"><input class="num-input" id="durNum" type="number" min="0.5" step="0.1" value="5" disabled aria-label="দৈর্ঘ্য, সেকেন্ড"></span>
@@ -536,9 +651,9 @@
       </div>
       <div class="check-row">
         <label><input type="checkbox" id="fadeCheck" checked> নিচে কালো ফেড</label>
-        <label><input type="checkbox" id="muteCheck" checked> ফুটেজ মিউট</label>
+        <label id="muteLabel"><input type="checkbox" id="muteCheck" checked> ফুটেজ মিউট</label>
         <label><input type="checkbox" id="fadeInOutCheck"> শুরু-শেষে ফেড</label>
-        <label id="kenBurnsLabel" class="hidden"><input type="checkbox" id="kenBurnsCheck" checked> ধীরে জুম (ছবি)</label>
+        <label id="kenBurnsLabel" class="hidden"><input type="checkbox" id="kenBurnsCheck" checked> ধীরে জুম (ছবি নড়বে)</label>
       </div>
 
       <span class="field-label">ফ্রেমে বসানো</span>
@@ -600,6 +715,9 @@
           <input type="range" id="audioVolRange" min="0" max="100" step="1" value="100">
           <span class="val" id="audioVolVal">100%</span>
         </div>
+        <div class="check-row">
+          <label><input type="checkbox" id="audioLoopCheck"> গান ছোট হলে আবার শুরু থেকে চালান</label>
+        </div>
         <div class="btn-row">
           <button class="mini-btn" id="fitAudioBtn" type="button">দৈর্ঘ্য অডিওর সমান করুন</button>
           <button class="mini-btn danger" id="removeAudioBtn" type="button">অডিও সরান</button>
@@ -628,7 +746,7 @@
     <!-- লাইব্রেরি -->
     <section id="tab-library">
       <h2>লাইব্রেরি</h2>
-      <p class="note">এই সেশনে আপলোড করা ফুটেজ এখানে জমা থাকে, এক ট্যাপে বদলে নেওয়া যায়। পেজ বন্ধ করলে আবার আপলোড করতে হবে।</p>
+      <p class="note">এই সেশনে আপলোড করা ফুটেজ এখানে জমা থাকে। স্লাইডশো চললে এখান থেকে ছবি সরাসরি যোগ করা যায়। পেজ বন্ধ করলে আবার আপলোড করতে হবে।</p>
       <div id="libraryList"></div>
       <button class="wide-btn" id="libraryUploadBtn" type="button" style="margin-top:10px">আরও ফুটেজ যোগ করুন</button>
     </section>
@@ -724,11 +842,12 @@
     <!-- হুক আইডিয়া -->
     <section id="tab-hooks">
       <h2>হুক আইডিয়া</h2>
-      <p class="note">প্রথম দুই সেকেন্ডের লাইনটাই ঠিক করে দেয় মানুষ থামবে কি না। পছন্দের লাইনে ট্যাপ করলেই ভিডিওতে বসে যাবে, পরে নিজের মতো বদলে নিতে পারবেন।</p>
+      <p class="note">প্রথম দুই সেকেন্ডের লাইনটাই ঠিক করে দেয় মানুষ থামবে কি না। পছন্দের লাইনে ট্যাপ করলেই ভিডিওতে বসে যাবে, পরে নিজের মতো বদলে নিতে পারবেন। বাংলা কবিতায় আছেন রবীন্দ্রনাথ, নজরুল আর জীবনানন্দ; English Poetry-তে শেক্সপিয়ার, কিটস, পো, ডিকিনসনসহ বিখ্যাত লাইন — কবির নামসহই বসবে, নাম না চাইলে বাক্স তৈরি থেকে মুছে দিলেই হবে।</p>
       <div class="chips" id="hookFilters">
         <button class="chip active" type="button" data-cat="all">সব</button>
+        <button class="chip" type="button" data-cat="bangla">বাংলা কবিতা</button>
+        <button class="chip" type="button" data-cat="english">English Poetry</button>
         <button class="chip" type="button" data-cat="poetry">কবিতা ও গল্প</button>
-        <button class="chip" type="button" data-cat="english">English</button>
         <button class="chip" type="button" data-cat="marketing">মার্কেটিং</button>
         <button class="chip" type="button" data-cat="curiosity">কৌতূহল</button>
       </div>
@@ -816,8 +935,8 @@
   <div class="modal">
     <h2>কীভাবে ভিডিও বানাবেন</h2>
     <ol>
-      <li>মাঝখানের বাক্সে ট্যাপ করে ভিডিও বা ছবি বেছে নিন। রিলের জন্য 9:16-ই রাখুন।</li>
-      <li>ফুটেজ প্যানেলে শুরু আর দৈর্ঘ্য ঠিক করুন। কবিতার ভয়েস থাকলে অডিও আপলোড করে "দৈর্ঘ্য অডিওর সমান করুন" চাপুন।</li>
+      <li>মাঝখানের বাক্সে ট্যাপ করে ভিডিও বা ছবি বেছে নিন। একসাথে অনেক ছবি বাছলেই স্লাইডশো হয়ে যাবে। রিলের জন্য 9:16-ই রাখুন।</li>
+      <li>স্লাইডশোতে ছবিতে ট্যাপ করে প্রতিটার সময় আর লেখা ঠিক করুন, আগে-পরে করে সাজান। পুরো কবিতা পেস্ট করলে প্রতি লাইন একেক ছবিতে বসে যাবে। গান বা ভয়েস দিলে "দৈর্ঘ্য অডিওর সমান করুন" ছবিগুলোকে গানের মধ্যে সমান ভাগে ছড়িয়ে দেবে।</li>
       <li>হুক আইডিয়া থেকে একটা লাইনে ট্যাপ করুন, অথবা বাক্স তৈরি থেকে নিজে লিখুন। লেখাটা প্রিভিউতে ধরে টেনে জায়গামতো বসান।</li>
       <li>গ্রেড + ওভারলে থেকে ডার্ক গথিক বা কজি উষ্ণ সাজ দিন।</li>
       <li>এক্সপোর্ট চাপুন। ভিডিওটা একবার পুরোটা চলবে আর সেই সময়েই রেকর্ড হবে, শেষ হলে ডাউনলোড বোতাম আসবে।</li>
@@ -862,7 +981,8 @@
 
 <div class="toast" id="toast"></div>
 
-<input type="file" id="mediaInput" accept="video/*,image/*" class="hidden">
+<input type="file" id="mediaInput" accept="video/*,image/*" multiple class="hidden">
+<input type="file" id="photosInput" accept="image/*" multiple class="hidden">
 <input type="file" id="audioInput" accept="audio/*" class="hidden">
 <video id="sourceVideo" playsinline crossorigin="anonymous" class="hidden"></video>
 <audio id="sourceAudio" class="hidden"></audio>
@@ -900,13 +1020,17 @@ function defaultState(){
     zoom: 100, panX: 0, panY: 0,
     dark: 40, overlayColor: "#05070d", bottomFade: true, fadeHeight: 45,
     muted: true, fadeInOut: false, kenBurns: true,
+    slideTransition: "fade", audioLoop: false,
+    slideText: { size: 50, y: 50, font: "serif", box: false },
     videoVol: 100, audioVol: 100,
     grade: { brightness: 100, contrast: 100, saturation: 100, warmth: 0, vignette: 35, grain: 0 },
     texts: [hook], selectedText: hook.id
   };
 }
 var state = defaultState();
-var media = null;          // {type:'video'|'image', url, name, duration, w, h, img, libId}
+var media = null;          // {type:'video',...} অথবা {type:'slides', slides:[{img,w,h,duration,text,...}]}
+var selectedSlide = 0, nowSlide = -1, slideCounter = 0;
+var MAX_SLIDES = 30;
 var audioMeta = null;      // {url, name, duration}
 var library = [];
 var libCounter = 0;
@@ -953,6 +1077,8 @@ function applyHistory(idx){
   undoIdx = idx;
   applyingHistory = true;
   state = JSON.parse(undoStack[idx]);
+  if (!state.slideTransition) state.slideTransition = "fade";
+  if (!state.slideText) state.slideText = { size:50, y:50, font:"serif", box:false };
   clampTrim();
   applyAspect();
   syncControls();
@@ -1010,6 +1136,30 @@ document.addEventListener("input", function(e){
 });
 
 /* ================= media loading ================= */
+function isSlides(){ return !!(media && media.type === "slides"); }
+function slideTotal(){
+  if (!isSlides()) return 0;
+  var t = 0;
+  media.slides.forEach(function(sl){ t += sl.duration; });
+  return Math.max(0.5, t);
+}
+function slideStart(i){
+  var t = 0;
+  for (var k=0;k<i && k<media.slides.length;k++) t += media.slides[k].duration;
+  return t;
+}
+function slideAt(offset){
+  if (!isSlides() || !media.slides.length) return null;
+  var t = 0;
+  for (var i=0;i<media.slides.length;i++){
+    var d = media.slides[i].duration;
+    if (offset < t + d || i === media.slides.length - 1){
+      return { index:i, slide:media.slides[i], local:clamp(offset - t, 0, d), start:t };
+    }
+    t += d;
+  }
+  return null;
+}
 function clampTrim(){
   if (!media) return;
   if (media.type === "video"){
@@ -1017,14 +1167,22 @@ function clampTrim(){
     state.duration = clamp(state.duration, 0.5, Math.max(0.5, media.duration - state.start));
   } else {
     state.start = 0;
-    state.duration = clamp(state.duration, 1, 180);
+    state.duration = slideTotal();
   }
 }
 function mediaInfoText(){
   if (!media) return "এখনো ফুটেজ দেওয়া হয়নি";
-  var kind = media.type === "video" ? "ভিডিও" : "ছবি";
-  var extra = media.type === "video" ? " · " + fmt(media.duration) + "s" : "";
-  return "<b>" + escapeHtml(media.name) + "</b><br>" + kind + " · " + media.w + "×" + media.h + extra;
+  if (isSlides()){
+    if (media.slides.length === 1){
+      var sl = media.slides[0];
+      return "<b>" + escapeHtml(sl.name) + "</b><br>ছবি · " + sl.w + "×" + sl.h +
+             " · আরও ছবি যোগ করলে স্লাইডশো হবে";
+    }
+    return "<b>স্লাইডশো · " + media.slides.length + "টা ছবি</b><br>মোট " +
+           fmt(slideTotal()) + "s";
+  }
+  return "<b>" + escapeHtml(media.name) + "</b><br>ভিডিও · " + media.w + "×" +
+         media.h + " · " + fmt(media.duration) + "s";
 }
 function escapeHtml(s){
   return String(s).replace(/[&<>"']/g, function(c){
@@ -1036,8 +1194,6 @@ function onMediaReady(fresh){
     state.start = 0; state.zoom = 100; state.panX = 0; state.panY = 0;
     if (media.type === "video"){
       state.duration = media.duration <= 90 ? media.duration : 30;
-    } else {
-      state.duration = audioMeta ? clamp(audioMeta.duration, 1, 180) : 7;
     }
   }
   clampTrim();
@@ -1047,9 +1203,15 @@ function onMediaReady(fresh){
   $("exportBtn").disabled = false;
   $("exportBtn2").disabled = false;
   $("mediaInfo").innerHTML = mediaInfoText();
-  $("startRow").classList.toggle("hidden", media.type === "image");
-  $("speedBlock").classList.toggle("hidden", media.type === "image");
-  $("kenBurnsLabel").classList.toggle("hidden", media.type !== "image");
+  var slides = isSlides();
+  $("slidePanel").classList.toggle("hidden", !slides);
+  $("startRow").classList.toggle("hidden", media.type !== "video");
+  $("durRow").classList.toggle("hidden", slides);
+  $("durChips").classList.toggle("hidden", slides);
+  $("speedBlock").classList.toggle("hidden", media.type !== "video");
+  $("kenBurnsLabel").classList.toggle("hidden", !slides);
+  $("muteLabel").classList.toggle("hidden", slides);
+  $("videoVolRange").parentNode.classList.toggle("hidden", slides);
   ["startRange","startNum","durRange","durNum"].forEach(function(id){ $(id).disabled = false; });
   syncControls();
   seekOffset(0);
@@ -1073,33 +1235,126 @@ function loadVideo(url, name, libId, fresh){
     toast("এই ভিডিওটা ব্রাউজার খুলতে পারল না। MP4 বা WebM হলে সবচেয়ে ভালো চলে।");
   };
 }
-function loadImage(url, name, libId, fresh){
-  pause();
+function loadImgEl(url, cb){
   var img = new Image();
-  img.onload = function(){
-    media = { type:"image", url:url, name:name, duration:0,
-              w:img.naturalWidth, h:img.naturalHeight, img:img, libId:libId };
-    imageTime = 0;
-    onMediaReady(fresh);
-  };
-  img.onerror = function(){ toast("ছবিটা খোলা গেল না।"); };
+  img.onload = function(){ cb(img); };
+  img.onerror = function(){ cb(null); };
   img.src = url;
 }
-function handleMediaFile(file){
-  if (!file) return;
-  var isVideo = file.type.indexOf("video/") === 0;
-  var isImage = file.type.indexOf("image/") === 0;
-  if (!isVideo && !isImage){ toast("ভিডিও বা ছবির ফাইল দিন।"); return; }
-  if (file.size > 600*1024*1024) toast("ফাইলটা বেশ বড় — ফোনে ধীরে চলতে পারে।");
-  var url = URL.createObjectURL(file);
+function makeSlide(item, img, duration){
+  slideCounter++;
+  return { id:slideCounter, url:item.url, name:item.name, libId:item.id, img:img,
+           w:img.naturalWidth, h:img.naturalHeight, duration:duration || 3, text:"" };
+}
+function loadSlideItems(items, cb){
+  var slides = new Array(items.length), left = items.length;
+  if (!left){ cb([]); return; }
+  items.forEach(function(item, i){
+    loadImgEl(item.url, function(img){
+      slides[i] = img ? makeSlide(item, img, 3) : null;
+      if (--left === 0) cb(slides.filter(function(x){ return x; }));
+    });
+  });
+}
+function registerMediaFile(file){
   libCounter++;
-  var item = { id: libCounter, type: isVideo ? "video" : "image", url: url,
-               name: file.name, thumb: null, meta: "" };
-  library.unshift(item);
+  var item = { id: libCounter,
+               type: file.type.indexOf("video/") === 0 ? "video" : "image",
+               url: URL.createObjectURL(file), name: file.name, thumb: null, meta: "" };
   makeThumb(item);
-  if (isVideo) loadVideo(url, file.name, item.id, true);
-  else loadImage(url, file.name, item.id, true);
-  toast("ফুটেজ বসে গেছে — এবার হুক আর সাজ দিন।");
+  return item;
+}
+function startSlideshow(slides, message){
+  media = { type:"slides", slides:slides, name:slides[0].name,
+            w:slides[0].w, h:slides[0].h,
+            libId: slides.length === 1 ? slides[0].libId : null };
+  selectedSlide = 0; nowSlide = -1; imageTime = 0;
+  video.pause(); video.removeAttribute("src"); video.load();
+  onMediaReady(true);
+  if (message) toast(message);
+}
+function slideshowFromFiles(files, hadVideo){
+  var truncated = files.length > MAX_SLIDES;
+  files = files.slice(0, MAX_SLIDES);
+  pause();
+  var items = files.map(registerMediaFile);
+  library = items.concat(library);
+  loadSlideItems(items, function(slides){
+    if (!slides.length){ toast("ছবিগুলো খোলা গেল না।"); return; }
+    var d = (audioMeta && audioMeta.duration)
+      ? Math.max(0.5, audioMeta.duration/slides.length)
+      : (slides.length === 1 ? 7 : 3);
+    slides.forEach(function(sl){ sl.duration = d; });
+    var msg = slides.length === 1
+      ? "ছবি বসেছে — আরও ছবি যোগ করলে স্লাইডশো হবে।"
+      : slides.length + "টা ছবির স্লাইডশো তৈরি। ছবিতে ট্যাপ করে সময় আর লেখা ঠিক করুন।";
+    if (hadVideo) msg += " ভিডিওটা নেওয়া হয়নি — ছবি আর ভিডিও একসাথে চলে না।";
+    if (truncated) msg += " একবারে সর্বোচ্চ " + MAX_SLIDES + "টা ছবি।";
+    startSlideshow(slides, msg);
+  });
+}
+function addPhotoFiles(fileList){
+  var files = Array.prototype.slice.call(fileList || []).filter(function(f){
+    return f.type.indexOf("image/") === 0;
+  });
+  if (!files.length || !isSlides()) return;
+  var room = MAX_SLIDES - media.slides.length;
+  if (room <= 0){ toast("সর্বোচ্চ " + MAX_SLIDES + "টা ছবি রাখা যায়।"); return; }
+  var truncated = files.length > room;
+  files = files.slice(0, room);
+  pause();
+  var items = files.map(registerMediaFile);
+  library = items.concat(library);
+  loadSlideItems(items, function(slides){
+    if (!slides.length){ toast("ছবিগুলো খোলা গেল না।"); return; }
+    var firstNew = media.slides.length;
+    media.slides = media.slides.concat(slides);
+    media.libId = null;
+    refreshSlides();
+    renderLibrary();
+    selectSlide(firstNew, true);
+    toast(slides.length + "টা ছবি যোগ হয়েছে — মোট " + media.slides.length + "টা, " +
+          fmt(slideTotal()) + "s।" + (truncated ? " সর্বোচ্চ " + MAX_SLIDES + "টা পর্যন্ত।" : ""));
+  });
+}
+function appendSlideFromLibrary(item){
+  if (!isSlides()) return;
+  if (media.slides.length >= MAX_SLIDES){ toast("সর্বোচ্চ " + MAX_SLIDES + "টা ছবি রাখা যায়।"); return; }
+  pause();
+  loadSlideItems([item], function(slides){
+    if (!slides.length){ toast("ছবিটা খোলা গেল না।"); return; }
+    media.slides.push(slides[0]);
+    media.libId = null;
+    refreshSlides();
+    renderLibrary();
+    selectSlide(media.slides.length - 1, true);
+    setTab("footage");
+    toast("ছবিটা স্লাইডশোর শেষে যোগ হয়েছে।");
+  });
+}
+function loadSingleImageItem(item){
+  pause();
+  loadSlideItems([item], function(slides){
+    if (!slides.length){ toast("ছবিটা খোলা গেল না।"); return; }
+    slides[0].duration = (audioMeta && audioMeta.duration)
+      ? clamp(audioMeta.duration, 0.5, 180) : 7;
+    startSlideshow(slides, null);
+  });
+}
+function handleMediaFiles(fileList){
+  var files = Array.prototype.slice.call(fileList || []);
+  var images = files.filter(function(f){ return f.type.indexOf("image/") === 0; });
+  var videos = files.filter(function(f){ return f.type.indexOf("video/") === 0; });
+  if (!images.length && !videos.length){ toast("ভিডিও বা ছবির ফাইল দিন।"); return; }
+  if (images.length){ slideshowFromFiles(images, videos.length > 0); return; }
+  var file = videos[0];
+  if (file.size > 600*1024*1024) toast("ফাইলটা বেশ বড় — ফোনে ধীরে চলতে পারে।");
+  var item = registerMediaFile(file);
+  library.unshift(item);
+  loadVideo(item.url, file.name, item.id, true);
+  toast(videos.length > 1
+    ? "প্রথম ভিডিওটাই নেওয়া হলো — ভিডিও একবারে একটাই চলে।"
+    : "ফুটেজ বসে গেছে — এবার হুক আর সাজ দিন।");
 }
 function makeThumb(item){
   if (item.type === "image"){ item.thumb = item.url; renderLibrary(); return; }
@@ -1130,21 +1385,24 @@ function renderLibrary(){
   }
   box.innerHTML = "";
   library.forEach(function(item){
+    var inShow = isSlides() && media.slides.some(function(sl){ return sl.libId === item.id; });
+    var current = inShow || (media && media.libId === item.id);
     var row = document.createElement("div");
-    row.className = "lib-item" + (media && media.libId === item.id ? " current" : "");
+    row.className = "lib-item" + (current ? " current" : "");
     var thumb = item.thumb
       ? '<img class="lib-thumb" src="' + item.thumb + '" alt="">'
       : '<div class="lib-thumb"></div>';
     row.innerHTML = thumb +
       '<div class="lib-meta"><b>' + escapeHtml(item.name) + '</b><small>' +
       (item.type === "video" ? "ভিডিও" : "ছবি") + (item.meta ? " · " + item.meta : "") +
-      (media && media.libId === item.id ? " · এখন এটাই চলছে" : "") + '</small></div>';
+      (inShow ? " · স্লাইডশোতে আছে" : current ? " · এখন এটাই চলছে" : "") + '</small></div>';
     var use = document.createElement("button");
-    use.className = "mini-btn"; use.type = "button"; use.textContent = "ব্যবহার";
+    use.className = "mini-btn"; use.type = "button";
+    use.textContent = (item.type === "image" && isSlides()) ? "যোগ করুন" : "ব্যবহার";
     use.addEventListener("click", function(){
-      if (item.type === "video") loadVideo(item.url, item.name, item.id, true);
-      else loadImage(item.url, item.name, item.id, true);
-      setTab("footage");
+      if (item.type === "video"){ loadVideo(item.url, item.name, item.id, true); setTab("footage"); }
+      else if (isSlides()) appendSlideFromLibrary(item);
+      else { loadSingleImageItem(item); setTab("footage"); }
     });
     var del = document.createElement("button");
     del.className = "mini-btn danger"; del.type = "button"; del.textContent = "সরান";
@@ -1166,8 +1424,12 @@ $("dropzone").addEventListener("keydown", function(e){
   if (e.key === "Enter" || e.key === " "){ e.preventDefault(); pickMedia(); }
 });
 $("mediaInput").addEventListener("change", function(e){
-  handleMediaFile(e.target.files[0]); e.target.value = "";
+  handleMediaFiles(e.target.files); e.target.value = "";
 });
+$("photosInput").addEventListener("change", function(e){
+  addPhotoFiles(e.target.files); e.target.value = "";
+});
+$("addPhotosBtn").addEventListener("click", function(){ $("photosInput").click(); });
 var wrap = $("canvasWrap");
 ["dragenter","dragover"].forEach(function(ev){
   wrap.addEventListener(ev, function(e){ e.preventDefault(); wrap.classList.add("dragover"); });
@@ -1176,8 +1438,7 @@ var wrap = $("canvasWrap");
   wrap.addEventListener(ev, function(e){ e.preventDefault(); wrap.classList.remove("dragover"); });
 });
 wrap.addEventListener("drop", function(e){
-  var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-  handleMediaFile(f);
+  handleMediaFiles(e.dataTransfer && e.dataTransfer.files);
 });
 
 /* ================= audio ================= */
@@ -1192,7 +1453,11 @@ $("audioInput").addEventListener("change", function(e){
     audioMeta = { url:url, name:file.name, duration:audio.duration || 0 };
     $("audioInfo").innerHTML = "<b>" + escapeHtml(file.name) + "</b><br>" + fmt(audioMeta.duration) + "s";
     $("audioControls").classList.remove("hidden");
-    toast("অডিও যোগ হয়েছে। দৈর্ঘ্য মেলাতে বোতামটা চাপতে পারেন।");
+    $("slideAudioLabel").textContent = "গান / ভয়েস বদলান";
+    if (isSlides()) updateSlideTotals();
+    toast(isSlides()
+      ? "গান যোগ হয়েছে। নিচে \"দৈর্ঘ্য অডিওর সমান করুন\" চাপলে ছবিগুলো গানের মধ্যে সমান ভাগে ছড়িয়ে যাবে।"
+      : "অডিও যোগ হয়েছে। দৈর্ঘ্য মেলাতে বোতামটা চাপতে পারেন।");
   };
   audio.onerror = function(){ toast("অডিওটা খোলা গেল না।"); };
 });
@@ -1201,9 +1466,25 @@ $("removeAudioBtn").addEventListener("click", function(){
   audioMeta = null;
   $("audioInfo").textContent = "কোনো অডিও দেওয়া হয়নি";
   $("audioControls").classList.add("hidden");
+  $("slideAudioLabel").textContent = "গান / ভয়েস যোগ করুন";
 });
+$("slideAudioBtn").addEventListener("click", function(){ $("audioInput").click(); });
 $("fitAudioBtn").addEventListener("click", function(){
   if (!audioMeta || !media){ toast("আগে ফুটেজ আর অডিও দুটোই দিন।"); return; }
+  if (isSlides()){
+    var n = media.slides.length;
+    var each = audioMeta.duration / n;
+    var tooShort = each < 0.5;
+    if (tooShort) each = 0.5;
+    media.slides.forEach(function(sl){ sl.duration = each; });
+    refreshSlides();
+    seekOffset(0);
+    toast(tooShort
+      ? "গানের তুলনায় ছবি অনেক বেশি — প্রতিটা সবচেয়ে কম 0.5s রাখা হলো।"
+      : "প্রতিটা ছবি " + fmt(each) + "s করে — পুরো স্লাইডশো এখন গানের সমান " +
+        fmt(audioMeta.duration) + "s।");
+    return;
+  }
   state.duration = audioMeta.duration;
   clampTrim();
   if (media.type === "video" && state.duration < audioMeta.duration - 0.05){
@@ -1257,8 +1538,9 @@ function seekOffset(o){
   } else {
     imageTime = o; imageBase = o; imageStartedAt = performance.now();
   }
-  if (audioMeta && o < audioMeta.duration){
-    try { audio.currentTime = o; } catch(e){}
+  if (audioMeta){
+    var at = (state.audioLoop && audioMeta.duration) ? o % audioMeta.duration : o;
+    if (at < audioMeta.duration){ try { audio.currentTime = at; } catch(e){} }
   }
   updateTimeline();
   needsDraw = true;
@@ -1278,15 +1560,21 @@ function play(){
   } else {
     imageBase = imageTime; imageStartedAt = performance.now();
   }
-  if (audioMeta && o < audioMeta.duration){
-    try { audio.currentTime = o; } catch(e){}
-    var ap = audio.play();
-    if (ap && ap.catch) ap.catch(function(){});
+  if (audioMeta){
+    audio.loop = !!state.audioLoop;
+    var at2 = (state.audioLoop && audioMeta.duration) ? o % audioMeta.duration : o;
+    if (at2 < audioMeta.duration){
+      try { audio.currentTime = at2; } catch(e){}
+      var ap = audio.play();
+      if (ap && ap.catch) ap.catch(function(){});
+    }
   }
   syncPlayBtn();
 }
 function pause(){
   playing = false;
+  nowSlide = -1;
+  markNowSlide();
   video.pause();
   audio.pause();
   syncPlayBtn();
@@ -1303,6 +1591,13 @@ $("loopBtn").addEventListener("click", function(){
 });
 $("seekRange").addEventListener("input", function(e){
   seekOffset(parseFloat(e.target.value));
+  if (isSlides()){
+    var info = slideAt(currentOffset());
+    if (info && info.index !== selectedSlide){
+      selectedSlide = info.index;
+      syncSlidesUI();
+    }
+  }
 });
 function updateTimeline(){
   var o = currentOffset();
@@ -1336,14 +1631,121 @@ function hexToRgba(hex, a){
   var n = parseInt(h,16);
   return "rgba(" + ((n>>16)&255) + "," + ((n>>8)&255) + "," + (n&255) + "," + a + ")";
 }
-function drawMediaCover(src, sw, sh, extraZoom, blur){
+function drawMediaCover(src, sw, sh, extraZoom, blur, xShift){
   var W = canvas.width, H = canvas.height;
   var s = Math.max(W/sw, H/sh) * extraZoom;
   var w = sw*s, h = sh*s;
   var x = (W-w)/2 + (state.panX/100) * Math.max(0, w-W);
   var y = (H-h)/2 + (state.panY/100) * Math.max(0, h-H);
   if (blur){ x = (W-w)/2; y = (H-h)/2; }
-  ctx.drawImage(src, x, y, w, h);
+  ctx.drawImage(src, x + (xShift || 0), y, w, h);
+}
+function drawFootage(src, sw, sh, zoom, xShift, alpha){
+  var W = canvas.width, H = canvas.height;
+  ctx.save();
+  ctx.globalAlpha = (alpha === undefined ? 1 : alpha);
+  if (state.fit === "contain"){
+    ctx.filter = gradeFilter() + " blur(" + Math.round(28*Math.min(W,H)/720) + "px) brightness(62%)";
+    drawMediaCover(src, sw, sh, 1.12, true, xShift);
+    ctx.filter = gradeFilter();
+    var s = Math.min(W/sw, H/sh) * zoom;
+    var w = sw*s, h = sh*s;
+    ctx.drawImage(src, (W-w)/2 + (state.panX/100)*W*0.4 + (xShift || 0),
+                  (H-h)/2 + (state.panY/100)*H*0.4, w, h);
+  } else {
+    ctx.filter = gradeFilter();
+    drawMediaCover(src, sw, sh, zoom, false, xShift);
+  }
+  ctx.filter = "none";
+  ctx.restore();
+}
+function slideZoom(i, progress){
+  var kb = 1;
+  if (state.kenBurns){
+    /* একটা ছবি কাছে আসে, পরেরটা ধীরে দূরে যায় */
+    kb = (i % 2 === 0) ? 1 + 0.13*progress : 1.13 - 0.13*progress;
+  }
+  return (state.zoom/100) * kb;
+}
+function drawSlideAt(offset){
+  var info = slideAt(offset);
+  if (!info) return null;
+  var i = info.index, sl = info.slide, local = info.local;
+  var prog = sl.duration ? clamp(local/sl.duration, 0, 1) : 0;
+  var td = 0;
+  if (i > 0 && state.slideTransition !== "none"){
+    td = Math.min(0.6, sl.duration/2, media.slides[i-1].duration/2);
+  }
+  if (td > 0 && local < td){
+    var prev = media.slides[i-1];
+    drawFootage(prev.img, prev.w, prev.h, slideZoom(i-1, 1), 0, 1);
+    var p = local/td;
+    var ease = p*p*(3 - 2*p);
+    if (state.slideTransition === "slide"){
+      var shift = (1 - ease) * canvas.width;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(shift, 0, canvas.width - shift, canvas.height);
+      ctx.clip();
+      drawFootage(sl.img, sl.w, sl.h, slideZoom(i, prog), shift, 1);
+      ctx.restore();
+      if (shift > 0){
+        ctx.fillStyle = "rgba(0,0,0,.35)";
+        ctx.fillRect(shift - Math.max(3, canvas.width*0.006), 0,
+                     Math.max(3, canvas.width*0.006), canvas.height);
+      }
+    } else {
+      drawFootage(sl.img, sl.w, sl.h, slideZoom(i, prog), 0, ease);
+    }
+  } else {
+    drawFootage(sl.img, sl.w, sl.h, slideZoom(i, prog), 0, 1);
+  }
+  return info;
+}
+function drawSlideText(info, animated){
+  var sl = info.slide;
+  if (!sl.text.trim()) return;
+  var W = canvas.width, H = canvas.height;
+  var unit = Math.min(W,H)/720;
+  var st = state.slideText;
+  var alpha = 1;
+  if (animated){
+    alpha = clamp(info.local/0.45, 0, 1);
+    if (info.index < media.slides.length - 1){
+      alpha *= clamp((sl.duration - info.local)/0.35, 0, 1);
+    }
+  }
+  if (alpha <= 0) return;
+  var size = st.size * unit;
+  ctx.font = "700 " + size + "px " + FONTS[st.font];
+  var lines = wrapLines(sl.text, W * 0.84);
+  var lineH = size * 1.32;
+  var blockH = lines.length * lineH;
+  var widths = lines.map(function(l){ return ctx.measureText(l).width; });
+  var blockW = Math.max.apply(null, widths.concat([1]));
+  var cx = W/2, top = (st.y/100)*H - blockH/2;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (st.box){
+    var padX = 26*unit, padY = 16*unit;
+    ctx.fillStyle = "rgba(5,7,12,.72)";
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(cx - blockW/2 - padX, top - padY,
+                                     blockW + padX*2, blockH + padY*2, 16*unit);
+    else ctx.rect(cx - blockW/2 - padX, top - padY, blockW + padX*2, blockH + padY*2);
+    ctx.fill();
+  } else {
+    ctx.shadowColor = "rgba(0,0,0,.8)";
+    ctx.shadowBlur = 18*unit;
+    ctx.shadowOffsetY = 3*unit;
+  }
+  ctx.fillStyle = "#ffffff";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  lines.forEach(function(line, k){
+    ctx.fillText(line, cx, top + lineH*k + lineH/2);
+  });
+  ctx.restore();
 }
 function gradeFilter(){
   var g = state.grade;
@@ -1461,28 +1863,11 @@ function draw(){
   ctx.fillStyle = bg;
   ctx.fillRect(0,0,W,H);
 
-  if (media){
-    var src = media.type === "video" ? video : media.img;
-    var ready = media.type === "image" || video.readyState >= 2;
-    if (ready && media.w){
-      var kb = 1;
-      if (media.type === "image" && state.kenBurns){
-        kb = 1 + 0.13 * (state.duration ? offset/state.duration : 0);
-      }
-      var zoom = (state.zoom/100) * kb;
-      if (state.fit === "contain"){
-        ctx.filter = gradeFilter() + " blur(" + Math.round(28*Math.min(W,H)/720) + "px) brightness(62%)";
-        drawMediaCover(src, media.w, media.h, 1.12, true);
-        ctx.filter = gradeFilter();
-        var s = Math.min(W/media.w, H/media.h) * zoom;
-        var w = media.w*s, h = media.h*s;
-        ctx.drawImage(src, (W-w)/2 + (state.panX/100)*W*0.4, (H-h)/2 + (state.panY/100)*H*0.4, w, h);
-      } else {
-        ctx.filter = gradeFilter();
-        drawMediaCover(src, media.w, media.h, zoom, false);
-      }
-      ctx.filter = "none";
-    }
+  var slideInfo = null;
+  if (isSlides()){
+    slideInfo = drawSlideAt(offset);
+  } else if (media && video.readyState >= 2 && media.w){
+    drawFootage(video, media.w, media.h, state.zoom/100, 0, 1);
   }
 
   /* dark overlay */
@@ -1520,6 +1905,7 @@ function draw(){
   }
 
   /* without footage the dropzone owns the stage; the text appears with the clip */
+  if (slideInfo) drawSlideText(slideInfo, animated);
   if (media) state.texts.forEach(function(t){ drawText(t, offset, animated); });
   else textBounds = {};
 
@@ -1540,7 +1926,7 @@ function draw(){
 function loop(){
   requestAnimationFrame(loop);
   if (playing && media){
-    if (media.type === "image"){
+    if (media.type !== "video"){
       imageTime = imageBase + (performance.now() - imageStartedAt)/1000;
     }
     var o = currentOffset();
@@ -1554,8 +1940,12 @@ function loop(){
         if (audioMeta){ try{ audio.currentTime = 0; audio.play(); }catch(e){} }
       } else {
         pause();
-        if (media.type === "image") imageTime = state.duration;
+        if (media.type !== "video") imageTime = state.duration;
       }
+    }
+    if (playing && isSlides()){
+      var ci = slideAt(currentOffset());
+      if (ci && ci.index !== nowSlide){ nowSlide = ci.index; markNowSlide(); }
     }
     updateTimeline();
     if (exporting) updateExportProgress();
@@ -1620,6 +2010,181 @@ canvas.addEventListener("pointerup", function(e){
 });
 canvas.addEventListener("pointercancel", function(){ drag = null; tapInfo = null; });
 
+/* ================= slideshow UI ================= */
+function markNowSlide(){
+  var grid = $("slideGrid");
+  if (!grid) return;
+  for (var i=0;i<grid.children.length;i++){
+    grid.children[i].classList.toggle("now", i === nowSlide && (playing || exporting));
+  }
+}
+function renderSlideGrid(){
+  var grid = $("slideGrid");
+  grid.innerHTML = "";
+  media.slides.forEach(function(sl, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "slide-thumb" + (i === selectedSlide ? " selected" : "");
+    b.setAttribute("aria-label", "ছবি " + (i+1) + ", " + fmt(sl.duration) + " সেকেন্ড");
+    b.innerHTML = '<img src="' + sl.url + '" alt="">' +
+      '<span class="slide-num">' + (i+1) + '</span>' +
+      (sl.text.trim() ? '<span class="slide-textdot"></span>' : '') +
+      '<span class="slide-dur">' + fmt(sl.duration) + 's</span>';
+    b.addEventListener("click", function(){ selectSlide(i, true); });
+    grid.appendChild(b);
+  });
+  markNowSlide();
+}
+function updateSlideTotals(){
+  $("slideTotal").textContent = media.slides.length + "টা ছবি · মোট " +
+    fmt(slideTotal()) + "s" +
+    (audioMeta ? " · গান " + fmt(audioMeta.duration) + "s" : "");
+  $("mediaInfo").innerHTML = mediaInfoText();
+}
+function syncSlidesUI(){
+  if (!isSlides()) return;
+  selectedSlide = clamp(selectedSlide, 0, media.slides.length - 1);
+  renderSlideGrid();
+  updateSlideTotals();
+  var sl = media.slides[selectedSlide];
+  $("slideEditorTitle").textContent =
+    "ছবি " + (selectedSlide+1) + " / " + media.slides.length;
+  $("slideLeftBtn").disabled = selectedSlide === 0;
+  $("slideRightBtn").disabled = selectedSlide === media.slides.length - 1;
+  $("slideDelBtn").disabled = media.slides.length <= 1;
+  $("slideDurRange").value = clamp(sl.duration, 0.5, 15);
+  $("slideDurVal").textContent = fmt(sl.duration) + "s";
+  if (document.activeElement !== $("slideTextInput")) $("slideTextInput").value = sl.text;
+  setSeg("transitionSeg", "transition", state.slideTransition);
+  $("slideTextSize").value = state.slideText.size;
+  $("slideTextSizeVal").textContent = state.slideText.size;
+  setSeg("slideTextPos", "pos", state.slideText.y);
+  setSeg("slideTextFont", "font", state.slideText.font);
+  $("slideTextBox").checked = state.slideText.box;
+  fillRange($("slideDurRange"));
+  fillRange($("slideTextSize"));
+}
+function refreshSlides(){
+  clampTrim();
+  syncSlidesUI();
+  updateTimeline();
+  needsDraw = true;
+}
+function selectSlide(i, seek){
+  if (!isSlides()) return;
+  selectedSlide = clamp(i, 0, media.slides.length - 1);
+  if (seek){
+    pause();
+    var start = slideStart(selectedSlide);
+    /* ট্রানজিশন পেরিয়ে ছবিটা পুরোপুরি দেখা যায় এমন জায়গায় থামুন */
+    if (selectedSlide > 0 && state.slideTransition !== "none"){
+      start += Math.min(0.7, media.slides[selectedSlide].duration * 0.6);
+    }
+    seekOffset(start);
+  }
+  syncSlidesUI();
+  needsDraw = true;
+}
+$("slideDurRange").addEventListener("input", function(e){
+  if (!isSlides()) return;
+  media.slides[selectedSlide].duration = parseFloat(e.target.value);
+  $("slideDurVal").textContent = fmt(media.slides[selectedSlide].duration) + "s";
+  clampTrim();
+  renderSlideGrid();
+  updateSlideTotals();
+  updateTimeline();
+  needsDraw = true;
+});
+document.querySelectorAll("#allDurChips .chip").forEach(function(b){
+  b.addEventListener("click", function(){
+    if (!isSlides()) return;
+    var d = parseFloat(b.dataset.alldur);
+    media.slides.forEach(function(sl){ sl.duration = d; });
+    refreshSlides();
+    toast("সব ছবি " + d + "s করে — মোট " + fmt(slideTotal()) + "s।");
+  });
+});
+$("slideTextInput").addEventListener("input", function(e){
+  if (!isSlides()) return;
+  media.slides[selectedSlide].text = e.target.value;
+  var thumb = $("slideGrid").children[selectedSlide];
+  if (thumb){
+    var dot = thumb.querySelector(".slide-textdot");
+    if (e.target.value.trim() && !dot){
+      var d = document.createElement("span");
+      d.className = "slide-textdot";
+      thumb.appendChild(d);
+    } else if (!e.target.value.trim() && dot) dot.remove();
+  }
+  needsDraw = true;
+});
+function moveSlide(dir){
+  if (!isSlides()) return;
+  var j = selectedSlide + dir;
+  if (j < 0 || j >= media.slides.length) return;
+  var tmp = media.slides[selectedSlide];
+  media.slides[selectedSlide] = media.slides[j];
+  media.slides[j] = tmp;
+  refreshSlides();
+  selectSlide(j, true);
+}
+$("slideLeftBtn").addEventListener("click", function(){ moveSlide(-1); });
+$("slideRightBtn").addEventListener("click", function(){ moveSlide(1); });
+$("slideDupBtn").addEventListener("click", function(){
+  if (!isSlides()) return;
+  if (media.slides.length >= MAX_SLIDES){ toast("সর্বোচ্চ " + MAX_SLIDES + "টা ছবি রাখা যায়।"); return; }
+  slideCounter++;
+  var copy = Object.assign({}, media.slides[selectedSlide], { id: slideCounter });
+  media.slides.splice(selectedSlide + 1, 0, copy);
+  media.libId = null;
+  refreshSlides();
+  selectSlide(selectedSlide + 1, true);
+});
+$("slideDelBtn").addEventListener("click", function(){
+  if (!isSlides() || media.slides.length <= 1) return;
+  media.slides.splice(selectedSlide, 1);
+  selectedSlide = clamp(selectedSlide, 0, media.slides.length - 1);
+  refreshSlides();
+  selectSlide(selectedSlide, true);
+  renderLibrary();
+  toast("ছবিটা সরিয়ে দেওয়া হলো — বাকি " + media.slides.length + "টা।");
+});
+document.querySelectorAll("#transitionSeg button").forEach(function(b){
+  b.addEventListener("click", function(){
+    state.slideTransition = b.dataset.transition;
+    setSeg("transitionSeg", "transition", state.slideTransition);
+    needsDraw = true; pushHistory();
+  });
+});
+document.querySelectorAll("#slideTextPos button").forEach(function(b){
+  b.addEventListener("click", function(){
+    state.slideText.y = parseInt(b.dataset.pos, 10);
+    setSeg("slideTextPos", "pos", state.slideText.y);
+    needsDraw = true; pushHistory();
+  });
+});
+document.querySelectorAll("#slideTextFont button").forEach(function(b){
+  b.addEventListener("click", function(){
+    state.slideText.font = b.dataset.font;
+    setSeg("slideTextFont", "font", state.slideText.font);
+    needsDraw = true; pushHistory();
+  });
+});
+$("poemApplyBtn").addEventListener("click", function(){
+  if (!isSlides()) return;
+  var lines = $("poemInput").value.split("\n")
+    .map(function(l){ return l.trim(); })
+    .filter(function(l){ return l; });
+  if (!lines.length){ toast("আগে কবিতা বা লেখাটা পেস্ট করুন।"); return; }
+  var n = Math.min(lines.length, media.slides.length);
+  for (var i=0;i<n;i++) media.slides[i].text = lines[i];
+  refreshSlides();
+  selectSlide(0, true);
+  toast(lines.length > media.slides.length
+    ? n + " লাইন বসেছে, বাকি " + (lines.length - n) + " লাইনের জন্য আরও ছবি যোগ করুন।"
+    : n + " লাইন ছবিগুলোতে বসে গেছে। প্লে করে দেখুন।");
+});
+
 /* ================= controls sync ================= */
 function setSeg(id, attr, value){
   document.querySelectorAll("#" + id + " button").forEach(function(b){
@@ -1630,7 +2195,7 @@ function syncControls(){
   clampTrim();
   var isVideo = media && media.type === "video";
   var maxStart = isVideo ? Math.max(0, media.duration - 0.5) : 0;
-  var maxDur = isVideo ? Math.max(0.5, media.duration - state.start) : 60;
+  var maxDur = isVideo ? Math.max(0.5, media.duration - state.start) : Math.max(60, state.duration);
   var sr = $("startRange"), dr = $("durRange");
   sr.max = Math.max(0.1, maxStart); sr.value = state.start;
   dr.max = Math.max(1, maxDur); dr.value = state.duration;
@@ -1668,6 +2233,8 @@ function syncControls(){
   document.querySelectorAll("#speedChips .chip").forEach(function(b){
     b.classList.toggle("active", parseFloat(b.dataset.speed) === state.speed);
   });
+  $("audioLoopCheck").checked = !!state.audioLoop;
+  if (isSlides()) syncSlidesUI();
   applyVolumes();
   syncTextControls();
   updateTimeline();
@@ -1766,6 +2333,12 @@ bindCheck("fadeCheck2", function(v){ state.bottomFade = v; $("fadeCheck").checke
 bindCheck("muteCheck", function(v){ state.muted = v; applyVolumes(); });
 bindCheck("fadeInOutCheck", function(v){ state.fadeInOut = v; });
 bindCheck("kenBurnsCheck", function(v){ state.kenBurns = v; });
+bindCheck("audioLoopCheck", function(v){ state.audioLoop = v; audio.loop = v; });
+bindCheck("slideTextBox", function(v){ state.slideText.box = v; });
+bindRange("slideTextSize", function(v){
+  state.slideText.size = Math.round(v);
+  $("slideTextSizeVal").textContent = state.slideText.size;
+});
 
 document.querySelectorAll("#fitSeg button").forEach(function(b){
   b.addEventListener("click", function(){
@@ -1934,9 +2507,43 @@ bindCheck("boldCheck", function(v){ var t = selectedText(); if (t) t.bold = v; }
 
 /* ================= hook ideas ================= */
 var HOOK_CATS = {
-  poetry:"কবিতা ও গল্প", english:"English", marketing:"মার্কেটিং", curiosity:"কৌতূহল"
+  bangla:"বাংলা কবিতা", english:"English Poetry",
+  poetry:"কবিতা ও গল্প", marketing:"মার্কেটিং", curiosity:"কৌতূহল"
 };
+/* তৃতীয় মানটা কবির নাম — থাকলে লাইনটার নিচে নামসহ ভিডিওতে বসে।
+   বাংলা আর ইংরেজি, দুই তালিকাই পুরোনো বিখ্যাত কবিতার ছোট ছোট লাইন। */
 var HOOKS = [
+  ["bangla","তুমি রবে নীরবে হৃদয়ে মম","রবীন্দ্রনাথ ঠাকুর"],
+  ["bangla","যদি তোর ডাক শুনে কেউ না আসে,\nতবে একলা চলো রে","রবীন্দ্রনাথ ঠাকুর"],
+  ["bangla","আকাশভরা সূর্য-তারা,\nবিশ্বভরা প্রাণ","রবীন্দ্রনাথ ঠাকুর"],
+  ["bangla","আমার সোনার বাংলা,\nআমি তোমায় ভালোবাসি","রবীন্দ্রনাথ ঠাকুর"],
+  ["bangla","কৃষ্ণকলি আমি তারেই বলি","রবীন্দ্রনাথ ঠাকুর"],
+  ["bangla","আজি ঝরঝর মুখর বাদরদিনে","রবীন্দ্রনাথ ঠাকুর"],
+  ["bangla","আমি চিনি গো চিনি তোমারে,\nওগো বিদেশিনী","রবীন্দ্রনাথ ঠাকুর"],
+  ["bangla","ভালোবেসে সখী নিভৃতে যতনে\nআমার নামটি লিখো","রবীন্দ্রনাথ ঠাকুর"],
+  ["bangla","মরণ রে, তুঁহু মম শ্যাম সমান","রবীন্দ্রনাথ ঠাকুর"],
+  ["bangla","প্রাণ ভরিয়ে তৃষা হরিয়ে\nমোরে আরো আরো আরো দাও প্রাণ","রবীন্দ্রনাথ ঠাকুর"],
+  ["bangla","তোমারেই করিয়াছি জীবনের ধ্রুবতারা","রবীন্দ্রনাথ ঠাকুর"],
+  ["bangla","বল বীর —\nবল উন্নত মম শির!","কাজী নজরুল ইসলাম"],
+  ["bangla","আমি চির-বিদ্রোহী বীর","কাজী নজরুল ইসলাম"],
+  ["bangla","কারার ঐ লৌহ-কপাট\nভেঙে ফেল, কর রে লোপাট","কাজী নজরুল ইসলাম"],
+  ["bangla","চল্ চল্ চল্!\nঊর্ধ্ব-গগনে বাজে মাদল","কাজী নজরুল ইসলাম"],
+  ["bangla","দুর্গম গিরি কান্তার মরু\nদুস্তর পারাবার","কাজী নজরুল ইসলাম"],
+  ["bangla","মোর প্রিয়া হবে এসো রাণী,\nদেব খোঁপায় তারার ফুল","কাজী নজরুল ইসলাম"],
+  ["bangla","তুমি সুন্দর, তাই চেয়ে থাকি প্রিয়,\nসে কি মোর অপরাধ?","কাজী নজরুল ইসলাম"],
+  ["bangla","শাওন রাতে যদি\nস্মরণে আসে মোরে","কাজী নজরুল ইসলাম"],
+  ["bangla","নয়ন-ভরা জল গো তোমার,\nআঁচল-ভরা ফুল","কাজী নজরুল ইসলাম"],
+  ["bangla","গাহি সাম্যের গান","কাজী নজরুল ইসলাম"],
+  ["bangla","আবার আসিব ফিরে ধানসিড়িটির তীরে —\nএই বাংলায়","জীবনানন্দ দাশ"],
+  ["bangla","হাজার বছর ধরে আমি পথ হাঁটিতেছি\nপৃথিবীর পথে","জীবনানন্দ দাশ"],
+  ["bangla","থাকে শুধু অন্ধকার,\nমুখোমুখি বসিবার বনলতা সেন","জীবনানন্দ দাশ"],
+  ["bangla","সব পাখি ঘরে আসে — সব নদী —\nফুরায় এ-জীবনের সব লেনদেন","জীবনানন্দ দাশ"],
+  ["bangla","আমি ক্লান্ত প্রাণ এক,\nচারিদিকে জীবনের সমুদ্র সফেন","জীবনানন্দ দাশ"],
+  ["bangla","তোমরা যেখানে সাধ চলে যাও —\nআমি এই বাংলার পারে রয়ে যাব","জীবনানন্দ দাশ"],
+  ["bangla","সুরঞ্জনা, ঐখানে যেয়ো নাকো তুমি","জীবনানন্দ দাশ"],
+  ["bangla","হায় চিল, সোনালি ডানার চিল","জীবনানন্দ দাশ"],
+  ["bangla","আকাশে সাতটি তারা\nযখন উঠেছে ফুটে","জীবনানন্দ দাশ"],
+  ["bangla","আমি যদি হতাম বনহংস","জীবনানন্দ দাশ"],
   ["poetry","কিছু বিদায় শব্দ ছাড়াই হয়ে যায়…"],
   ["poetry","রাত যত গভীর হয়, স্মৃতি তত স্পষ্ট হয়"],
   ["poetry","এই কবিতাটা শুনলে কার কথা মনে পড়ে?"],
@@ -1947,6 +2554,35 @@ var HOOKS = [
   ["poetry","বৃষ্টি নামলেই কেন তোমার কথা মনে পড়ে?"],
   ["poetry","চুপ করে থাকা মানেই ভুলে যাওয়া নয়"],
   ["poetry","এই লাইনগুলো আজ রাতে আপনার জন্যই"],
+  ["english","Shall I compare thee\nto a summer's day?","William Shakespeare"],
+  ["english","Love is not love\nWhich alters when it alteration finds","William Shakespeare"],
+  ["english","We are such stuff\nAs dreams are made on","William Shakespeare"],
+  ["english","Tomorrow, and tomorrow,\nand tomorrow","William Shakespeare"],
+  ["english","A thing of beauty\nis a joy for ever","John Keats"],
+  ["english","“Beauty is truth, truth beauty”","John Keats"],
+  ["english","O what can ail thee, knight-at-arms,\nAlone and palely loitering?","John Keats"],
+  ["english","She walks in beauty,\nlike the night","Lord Byron"],
+  ["english","If Winter comes,\ncan Spring be far behind?","P. B. Shelley"],
+  ["english","I wandered lonely as a cloud","William Wordsworth"],
+  ["english","Water, water, every where,\nNor any drop to drink","Samuel Taylor Coleridge"],
+  ["english","Quoth the Raven, “Nevermore.”","Edgar Allan Poe"],
+  ["english","But we loved with a love\nthat was more than love","Edgar Allan Poe"],
+  ["english","For the moon never beams,\nwithout bringing me dreams","Edgar Allan Poe"],
+  ["english","“Hope” is the thing with feathers","Emily Dickinson"],
+  ["english","Because I could not stop for Death —\nHe kindly stopped for me","Emily Dickinson"],
+  ["english","I'm Nobody! Who are you?","Emily Dickinson"],
+  ["english","How do I love thee?\nLet me count the ways.","Elizabeth Barrett Browning"],
+  ["english","'Tis better to have loved and lost\nThan never to have loved at all.","Alfred, Lord Tennyson"],
+  ["english","Remember me when I am gone away","Christina Rossetti"],
+  ["english","When I am dead, my dearest,\nSing no sad songs for me","Christina Rossetti"],
+  ["english","Death, be not proud","John Donne"],
+  ["english","Tyger Tyger, burning bright,\nIn the forests of the night","William Blake"],
+  ["english","I will arise and go now,\nand go to Innisfree","W. B. Yeats"],
+  ["english","Two roads diverged\nin a yellow wood","Robert Frost"],
+  ["english","I took the one less traveled by,\nAnd that has made all the difference.","Robert Frost"],
+  ["english","I am large,\nI contain multitudes.","Walt Whitman"],
+  ["english","And the night shall be\nfilled with music","Henry Wadsworth Longfellow"],
+  ["english","Where the mind is without fear\nand the head is held high","Rabindranath Tagore"],
   ["english","Some goodbyes never make a sound…"],
   ["english","Read this when the night feels too quiet"],
   ["english","He loved her in a language she never learned"],
@@ -1978,13 +2614,21 @@ function renderHooks(cat){
     var b = document.createElement("button");
     b.type = "button";
     b.className = "hook-btn" + (h[0] === "english" ? " en" : "");
-    b.innerHTML = "<small>" + HOOK_CATS[h[0]] + "</small>" + escapeHtml(h[1]);
+    b.innerHTML = "<small>" + escapeHtml(HOOK_CATS[h[0]] + (h[2] ? " · " + h[2] : "")) +
+                  "</small>" + escapeHtml(h[1]);
     b.addEventListener("click", function(){
       var t = ensureHookText(null);
-      t.text = h[1];
+      /* কবিতার লাইন কবির নামসহ বসে; নাম না চাইলে বাক্স তৈরি থেকে মুছে দেওয়া যায় */
+      t.text = h[2] ? h[1] + "\n— " + h[2] : h[1];
       if (h[0] === "english"){ t.font = "playfair"; }
-      if (h[0] === "poetry"){ t.font = "serif"; }
+      if (h[0] === "poetry" || h[0] === "bangla"){ t.font = "serif"; }
       if (h[0] === "marketing" || h[0] === "curiosity"){ t.font = "display"; }
+      if (h[0] === "bangla" || h[0] === "english" || h[0] === "poetry"){
+        /* লম্বা বা দুই লাইনের কবিতা যাতে ফ্রেমের বাইরে না যায় */
+        var len = t.text.length, lines = t.text.split("\n").length;
+        t.size = (len > 110 || lines > 3) ? 38 : len > 75 ? 44 : len > 45 ? 50 : 56;
+        t.align = "center"; t.anim = "fade"; t.timing = "always";
+      }
       state.selectedText = t.id;
       syncTextControls(); needsDraw = true; pushHistory();
       toast(media ? "হুক বসে গেছে — প্রিভিউতে টেনে জায়গামতো বসান।"
@@ -2096,6 +2740,15 @@ $("confirmYes").addEventListener("click", function(){
   $("mediaInfo").textContent = "এখনো ফুটেজ দেওয়া হয়নি";
   ["startRange","startNum","durRange","durNum"].forEach(function(id){ $(id).disabled = true; });
   $("remixOut").classList.add("hidden");
+  $("slidePanel").classList.add("hidden");
+  $("poemInput").value = "";
+  $("slideAudioLabel").textContent = "গান / ভয়েস যোগ করুন";
+  ["startRow","durRow","durChips","speedBlock","muteLabel"].forEach(function(id){
+    $(id).classList.remove("hidden");
+  });
+  $("kenBurnsLabel").classList.add("hidden");
+  $("videoVolRange").parentNode.classList.remove("hidden");
+  selectedSlide = 0; nowSlide = -1;
   applyAspect(); syncControls(); renderLibrary(); setTab("footage");
   needsDraw = true; pushHistoryNow();
   toast("নতুন প্রজেক্ট তৈরি।");
